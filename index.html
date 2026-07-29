@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Truck Driving Sim</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="scratch-window">
+        <div id="scratch-top-bar">
+            <div id="scratch-controls">
+                <!-- Green Flag -->
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="icon green-flag">
+                    <path d="M5 3L19 10L5 17V3Z" fill="#4cbf56"/>
+                    <path d="M5 17V21" stroke="#4cbf56" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <!-- Stop Sign -->
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="icon stop-sign">
+                    <path d="M9 3H15L21 9V15L15 21H9L3 15V9L9 3Z" fill="#ff4c4c"/>
+                </svg>
+            </div>
+            <!-- Fullscreen Icon -->
+            <svg id="fullscreen-btn" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="icon fullscreen" style="cursor:pointer;">
+                <path d="M3 3H9V5H5V9H3V3Z" fill="#757575"/>
+                <path d="M21 3H15V5H19V9H21V3Z" fill="#757575"/>
+                <path d="M3 21H9V19H5V15H3V21Z" fill="#757575"/>
+                <path d="M21 21H15V19H19V15H21V21Z" fill="#757575"/>
+            </svg>
+        </div>
+        <div id="game-container">
+            <div id="ui-layer">
+                <div id="top-stats">
+                    <div id="level-box" class="stat-box"><span class="label">LEVEL</span> <span id="level-number">2</span></div>
+                    <div class="stat-box"><span class="label">TIME</span> <span id="timer-display">0.0</span>s</div>
+                    <div class="stat-box"><span class="label">CRASHES</span> <span id="crash-display">0</span></div>
+                    <div class="stat-box"><span class="label">GEAR</span> <span id="gear-display">1</span></div>
+                    <div id="wallet-box" class="stat-box" style="display: none;"><span class="label">WALLET</span> <span id="wallet-display">$0</span></div>
+                    <div id="cargo-box" class="stat-box" style="display: none;"><span class="label">CARGO</span> <span id="cargo-display">None</span></div>
+                    <div id="mute-indicator" class="stat-box" style="display: none; min-width: 30px; justify-content: center;">🔇</div>
+                    <button id="hud-fullscreen-btn" class="ui-button">🖥️ FULLSCREEN</button>
+                    <button id="main-menu-btn" class="ui-button">🏠 MENU</button>
+                </div>
+            </div>
+            <canvas id="game-canvas"></canvas>
+            
+            <!-- Level Complete Overlay -->
+            <div id="level-complete-overlay" style="display: none;">
+                <h1 id="overlay-title">LEVEL COMPLETE!</h1>
+                <div class="score-line">Time: <span id="overlay-time">0.0s</span></div>
+                <div class="score-line">Crashes: <span id="overlay-crashes">0</span></div>
+                <div class="score-line total-score">Score: <span id="overlay-score">0</span></div>
+                <div id="high-score-alert" style="display: none;">🎉 NEW HIGH SCORE! 🎉</div>
+                
+                <div class="overlay-buttons">
+                    <button id="next-level-btn">Next Level ➔</button>
+                    <button id="retry-level-btn">↺ Retry</button>
+                    <button id="overlay-menu-btn" class="menu-btn">🏠 Main Menu</button>
+                </div>
+            </div>
+
+            <!-- Start Screen Overlay -->
+            <div id="start-screen-overlay">
+                <button id="settings-btn" class="icon-button">⚙️</button>
+                <button id="achievements-btn" class="icon-button" style="top: 90px;">🏆</button>
+                <h1 id="start-title">TRUCK SIM 2026</h1>
+                <div class="start-instructions">
+                    <p>🕹️ <b>Arrow Keys or WASD</b> to Drive and Steer</p>
+                    <p>⚙️ <b>J</b> = Upshift, <b>K</b> = Downshift</p>
+                    <p>🎯 Park the trailer perfectly in the green box!</p>
+                    
+                    <div class="overlay-buttons" style="flex-wrap: wrap; justify-content: center; max-width: 500px; gap: 10px;">
+                        <button id="play-campaign-btn">Play Campaign</button>
+                        <button id="level-select-btn">Level Select</button>
+                        <button id="cargo-depot-btn" style="background: linear-gradient(135deg, #00f2ff, #0077ff); color: #fff;">Cargo Depot (Area 2)</button>
+                        <button id="tutorial-btn">Tutorial</button>
+                        <button id="practice-area-btn">Practice Area</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Overlay -->
+            <div id="settings-overlay" style="display: none;">
+                <h1 id="settings-title">SETTINGS</h1>
+                <div class="settings-container">
+                    <div class="setting-item">
+                        <label for="sensitivity-slider">Steering Sensitivity</label>
+                        <input type="range" id="sensitivity-slider" min="0.5" max="2.0" step="0.1" value="1.0">
+                        <span id="sensitivity-value">1.0</span>
+                    </div>
+                    <div class="setting-item">
+                        <label for="volume-slider">Game Volume</label>
+                        <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0.8">
+                        <span id="volume-value">80%</span>
+                    </div>
+                    <div class="setting-item">
+                        <label>Device Mode</label>
+                        <div id="custom-device-select" class="custom-select">
+                            <div id="device-select-trigger" class="select-trigger">Auto (Detect)</div>
+                            <div id="device-options" class="select-options">
+                                <div class="option selected" data-value="auto">Auto (Detect)</div>
+                                <div class="option" data-value="desktop">💻 Desktop</div>
+                                <div class="option" data-value="mobile">📱 Mobile</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <label for="mute-toggle">Mute All Sounds</label>
+                        <input type="checkbox" id="mute-toggle" style="width: 24px; height: 24px; cursor: pointer;">
+                    </div>
+                </div>
+                <div class="overlay-buttons">
+                    <button id="settings-back-btn">⬅ Back</button>
+                </div>
+            </div>
+
+            <!-- Level Select Overlay -->
+            <div id="level-select-overlay" style="display: none;">
+                <h1 id="level-select-title">SELECT LEVEL</h1>
+                <div id="level-grid" class="settings-container">
+                    <!-- Levels will be injected here by script.js -->
+                </div>
+                <div class="overlay-buttons">
+                    <button id="level-select-back-btn">⬅ Back</button>
+                </div>
+            </div>
+
+            <!-- Achievements Overlay -->
+            <div id="achievements-overlay" style="display: none;">
+                <h1 id="achievements-title">TROPHY ROOM</h1>
+                <div id="achievements-list" class="settings-container">
+                    <!-- Achievements will be injected here by script.js -->
+                </div>
+                <div class="overlay-buttons">
+                    <button id="achievements-back-btn">⬅ Back</button>
+                </div>
+            </div>
+
+            <!-- Vehicle Selection Overlay -->
+            <div id="vehicle-select-overlay" style="display: none;">
+                <h1 id="vehicle-title">CHOOSE YOUR VEHICLE</h1>
+                <div class="overlay-buttons" style="flex-direction: column; gap: 15px;">
+                    <button id="choose-truck-btn">🚛 TRUCK</button>
+                    <button id="choose-car-btn" class="locked">🚗 CAR (LOCKED)</button>
+                    <button id="vehicle-select-back-btn" style="background-color: #ff4c4c; color: white; min-width: 150px; font-size: 16px; margin-top: 20px;">⬅ Back</button>
+                </div>
+            </div>
+
+            <!-- Cargo Depot Customization Overlay -->
+            <div id="depot-overlay" style="display: none;">
+                <h1 id="depot-title">CARGO DEPOT</h1>
+                <div class="depot-container">
+                    <!-- Step 1: Choose Vehicle -->
+                    <div class="depot-section">
+                        <h3>1. SELECT VEHICLE</h3>
+                        <div class="depot-options">
+                            <button id="depot-vehicle-truck" class="depot-btn selected">🚛 Semi Truck</button>
+                            <button id="depot-vehicle-car" class="depot-btn">🚗 Sports Car</button>
+                        </div>
+                    </div>
+                    <!-- Step 2: Custom Paint Color -->
+                    <div class="depot-section">
+                        <h3>2. VEHICLE PAINT COLOR</h3>
+                        <div id="color-picker-swatches" class="color-swatches">
+                            <div class="swatch selected" data-color="#ff3333" style="background-color: #ff3333;"></div>
+                            <div class="swatch" data-color="#3388ff" style="background-color: #3388ff;"></div>
+                            <div class="swatch" data-color="#33cc66" style="background-color: #33cc66;"></div>
+                            <div class="swatch" data-color="#ffcc00" style="background-color: #ffcc00;"></div>
+                            <div class="swatch" data-color="#ff66b2" style="background-color: #ff66b2;"></div>
+                            <div class="swatch" data-color="#ffffff" style="background-color: #ffffff; border: 1px solid #777;"></div>
+                            <div class="swatch" data-color="#222222" style="background-color: #222222;"></div>
+                        </div>
+                    </div>
+                    <!-- Step 3: Select Cargo Payload -->
+                    <div class="depot-section">
+                        <h3>3. SELECT PAYLOAD</h3>
+                        <div class="payload-cards">
+                            <div class="payload-card selected" data-payload="coal">
+                                <div class="payload-icon">🪨</div>
+                                <div class="payload-name">Coal Pile</div>
+                                <div class="payload-stat">Weight: Light (1.0x speed)</div>
+                                <div class="payload-stat" style="color: #4cbf56; font-weight: bold;">Value: $150</div>
+                            </div>
+                            <div class="payload-card" data-payload="iron">
+                                <div class="payload-icon">🔩</div>
+                                <div class="payload-name">Iron Bars</div>
+                                <div class="payload-stat">Weight: Medium (0.75x speed)</div>
+                                <div class="payload-stat" style="color: #4cbf56; font-weight: bold;">Value: $450</div>
+                            </div>
+                            <div class="payload-card" data-payload="diamonds">
+                                <div class="payload-icon">💎</div>
+                                <div class="payload-name">Diamonds</div>
+                                <div class="payload-stat">Weight: Heavy (0.50x speed)</div>
+                                <div class="payload-stat" style="color: #4cbf56; font-weight: bold;">Value: $1500</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="overlay-buttons" style="margin-top: 20px;">
+                    <button id="depot-start-btn" style="background: linear-gradient(135deg, #4cbf56, #2e7d32); color: white;">🚚 Load Cargo & Drive ➔</button>
+                    <button id="depot-back-btn" style="background-color: #ff4c4c; color: white;">⬅ Back</button>
+                </div>
+            </div>
+
+            <!-- Cash Out Overlay -->
+            <div id="cashout-overlay" style="display: none;">
+                <h1 id="cashout-title">💰 CASH OUT! 💰</h1>
+                <div class="score-line">Cargo Delivered: <span id="cashout-cargo-name" style="color: #ffb366;">Diamonds</span></div>
+                <div class="score-line">Delivery Payout: <span id="cashout-payout" style="color: #4cbf56;">+$1500</span></div>
+                <div class="score-line">Crashes Penalty: <span id="cashout-penalty" style="color: #ff4c4c;">-$0</span></div>
+                <div class="score-line total-score">Net Profit: <span id="cashout-profit" style="color: #ffdf00;">$1500</span></div>
+                <div class="score-line" style="font-size: 20px; margin-top: 15px;">New Wallet Balance: <span id="cashout-wallet" style="color: #00f2ff;">$0</span></div>
+                
+                <div class="overlay-buttons" style="margin-top: 25px;">
+                    <button id="cashout-next-btn" style="background-color: #4cbf56; color: white;">Deliver Another Load ➔</button>
+                    <button id="cashout-menu-btn" style="background-color: #ff8c1a; color: white;">🏠 Main Menu</button>
+                </div>
+            </div>
+
+            <!-- Mobile Controls (Realistic Overhaul) -->
+            <div id="mobile-controls">
+                <!-- Steering Wheel (Bottom Left) -->
+                <div id="steering-wheel-container">
+                    <div id="steering-wheel">
+                        <div class="wheel-spoke spoke-h"></div>
+                        <div class="wheel-spoke spoke-v"></div>
+                        <div class="wheel-center">🚛</div>
+                    </div>
+                </div>
+
+                <!-- Right Control Cluster: Shifter on top, Pedals below -->
+                <div id="right-controls-cluster">
+                    <!-- Shifter (Top Center) -->
+                    <div id="shifter-container">
+                        <div id="shifter-stick">⚙</div>
+                    </div>
+
+                    <!-- Pedals (Bottom: Brake left, Gas right) -->
+                    <div id="pedals-container">
+                        <div id="brake-pedal-box" class="pedal-box">
+                            <div id="brake-pedal">🛑<br><span>BRAKE</span></div>
+                        </div>
+                        <div id="gas-pedal-box" class="pedal-box">
+                            <div id="gas-pedal">🟢<br><span>GAS</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <canvas id="truck-cursor" width="200" height="200" style="display: none; position: fixed; pointer-events: none; z-index: 10000; transform: translate(-50%, -50%); transition: filter 0.2s ease, transform 0.1s ease;"></canvas>
+    <script src="script.js"></script>
+</body>
+</html>
