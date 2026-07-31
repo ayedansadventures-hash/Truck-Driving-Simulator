@@ -966,7 +966,7 @@ body.ui-desktop #scratch-window {
 
 
 /* Tutorial Overlay Styling */
-#tutorial-overlay {
+#tutorial-overlay, #level1-tutorial-overlay {
     position: absolute;
     top: 15%;
     left: 50%;

@@ -201,9 +201,9 @@ const truckLevels = [
         goalBox: { x: 240, y: 50, w: 150, h: 100 },
         walls: [
             { x: 200, y: -10, w: 40, h: 400 },
-            { x: 240, y: 350, w: 200, h: 40 },
-            { x: 400, y: 220, w: 40, h: 130 },
-            { x: 600, y: 400, w: 40, h: 220 }
+            { x: 240, y: 380, w: 160, h: 20 },
+            { x: 410, y: 220, w: 30, h: 60 },
+            { x: 600, y: 420, w: 40, h: 200 }
         ]
     },
     {
@@ -482,6 +482,32 @@ const tutorialSteps = [
     "Reverse is handled in Gear 1. Hold **S** or **Down Arrow** to back up.",
     "Now, park the trailer perfectly in the **GREEN BOX**."
 ];
+
+let level1State = {
+    step: 0
+};
+
+const level1Steps = [
+    "Welcome Captain! Hold **W** or **Up Arrow** to drive forward, and steer left around the wall.",
+    "Corridor cleared! Align your truck with the parking slot ahead.",
+    "Now reverse and park the trailer inside the **GREEN GOAL BOX**!"
+];
+
+function updateLevel1TutorialUI() {
+    let overlay = document.getElementById('level1-tutorial-overlay');
+    if (currentLevelIndex !== 0 || vehicleMode !== 'truck') {
+        if (overlay) overlay.remove();
+        return;
+    }
+    
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'level1-tutorial-overlay';
+        document.getElementById('game-container').appendChild(overlay);
+    }
+    
+    overlay.innerHTML = level1Steps[level1State.step].replace(/\*\*(.*?)\*\*/g, '<span style="color: #ff8c1a; font-weight: bold;">$1</span>');
+}
 
 function updateTutorialUI() {
     let overlay = document.getElementById('tutorial-overlay');
@@ -1148,6 +1174,14 @@ function loadLevel(index, resetStats = true) {
         if (overlay) overlay.remove();
     }
 
+    if (currentLevelIndex === 0 && vehicleMode === 'truck') {
+        level1State = { step: 0 };
+        updateLevel1TutorialUI();
+    } else {
+        const overlay = document.getElementById('level1-tutorial-overlay');
+        if (overlay) overlay.remove();
+    }
+
     // Tuning for Car vs Truck mode
     if (vehicleMode === 'car') {
         truck.width = 38;  // Same as truck cab (requested by user)
@@ -1533,6 +1567,14 @@ function update() {
                 tutorialState.reversed = true;
                 tutorialState.step = 4;
                 updateTutorialUI();
+            }
+        } else if (currentLevelIndex === 0 && vehicleMode === 'truck') {
+            if (level1State.step === 0 && truck.x < 450) {
+                level1State.step = 1;
+                updateLevel1TutorialUI();
+            } else if (level1State.step === 1 && truck.y < 165) {
+                level1State.step = 2;
+                updateLevel1TutorialUI();
             }
         }
 
